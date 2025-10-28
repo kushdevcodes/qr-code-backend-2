@@ -1,4 +1,4 @@
-name: Deploy backend
+name: Deploy to AWS Lambda
 
 on:
   push:
@@ -10,8 +10,16 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout Code
+      - name: Checkout code
         uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 18
+
+      - name: Install dependencies
+        run: npm ci
 
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v4
@@ -20,9 +28,8 @@ jobs:
           aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
           aws-region: ap-south-1
 
-      - name: Deploy to Lambda
-        run: |
-          zip -r function.zip . -x '*.git*' 'node_modules/*'
-          aws lambda update-function-code \
-            --function-name qr-code-backend-2-dev-api \
-            --zip-file fileb://function.zip
+      - name: Install Serverless Framework
+        run: npm install -g serverless
+
+      - name: Deploy with Serverless Framework
+        run: sls deploy --stage dev --region ap-south-1
