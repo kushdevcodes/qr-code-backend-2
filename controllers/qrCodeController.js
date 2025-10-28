@@ -240,9 +240,16 @@ export const redirectQRCode = async (req, res) => {
         redirectUrl = `tel:${cleanPhoneNumber}`;
         break;
 
-
       case "AUDIO":
         redirectUrl = `${process.env.FRONTEND_URL}/page/${qrCode.shortCode}`;
+        break;
+
+      case "YOUTUBE":
+        redirectUrl = qrCode.typeData.youtubeLink;
+        break;
+
+      case "FACEBOOK":
+        redirectUrl = qrCode.typeData.facebookLink;
         break;
 
       case "WHATSAPP":
@@ -263,6 +270,68 @@ export const redirectQRCode = async (req, res) => {
         }
         break;
 
+      case "PPTX":
+        redirectUrl = `${process.env.FRONTEND_URL}/page/${qrCode.shortCode}`;
+        break;
+
+      case "EXCEL":
+        redirectUrl = `${process.env.FRONTEND_URL}/page/${qrCode.shortCode}`;
+        break;
+
+      case "VIDEO":
+        redirectUrl = qrCode.typeData.videoLink;
+        break;
+
+      case "INSTAGRAM":
+        redirectUrl = qrCode.typeData.instagramLink;
+        break;
+
+      case "TELEGRAM":
+        redirectUrl = qrCode.typeData.telegramLink;
+        break;
+
+      case "GOOGLEFORM":
+        redirectUrl = qrCode.typeData.googleFormLink;
+        break;
+
+      case "WIFI":
+        const { ssid, password, encryption, hidden } = qrCode.typeData || {};
+
+        const encodedSsid = encodeURIComponent(ssid || "");
+        const encodedPassword = encodeURIComponent(password || "");
+        const encodedEncryption = encodeURIComponent(encryption || "");
+        const encodedHidden = hidden ? "true" : "false";
+
+        redirectUrl = `WIFI:T:${encodedEncryption};S:${encodedSsid};P:${encodedPassword};H:${encodedHidden};;`;
+        break;
+
+      case "OFFICE365":
+        redirectUrl = qrCode.typeData.office365Link;
+        break;
+
+      case "CALENDER":
+        redirectUrl = qrCode.typeData.calenderLink;
+        break;
+
+      case "LINKEDIN":
+        redirectUrl = qrCode.typeData.linkedinLink;
+        break;
+
+      case "SPOTIFY":
+        redirectUrl = qrCode.typeData.spotifyLink;
+        break;
+
+      case "SOCIALMEDIA":
+        redirectUrl = qrCode.typeData.socialMediaLink;
+        break;
+
+      case "TWITTER":
+        redirectUrl = qrCode.typeData.twitterLink;
+        break;
+
+      case "PAYMENT":
+        redirectUrl = qrCode.typeData.paymentLink;
+        break;
 
       case "UPI":
         const { upiId, payeeName, amount, note } = qrCode.typeData || {};
@@ -272,13 +341,9 @@ export const redirectQRCode = async (req, res) => {
         if (amount) upiUrl += `&am=${encodeURIComponent(amount)}`;
         if (note) upiUrl += `&tn=${encodeURIComponent(note)}`;
 
-        upiUrl += `&cu=INR`; // currency is mandatory for most apps
+        upiUrl += `&cu=INR`;
 
         redirectUrl = upiUrl;
-        break;
-
-      case "YOUTUBE":
-        redirectUrl = qrCode.typeData.youtubeLink;
         break;
 
       default:

@@ -35,7 +35,7 @@ const qrCodeSchema = new mongoose.Schema(
 
         type: {
             type: String,
-            enum: ['URL', 'IMAGE', 'EMAIL', 'PDF', 'TEXT', 'SMS', 'PHONE',  'AUDIO', 'YOUTUBE', 'WHATSAPP', 'INSTAGRAM', 'FACEBOOK', 'TELEGRAM', 'LINKEDIN', 'TWITTER', 'YOUTUBE', 'LOCATION', 'UPI'],
+            enum: ['URL', 'IMAGE', 'EMAIL', 'PDF', 'TEXT', 'SMS', 'PHONE', 'AUDIO', 'YOUTUBE', 'FACEBOOK', 'WHATSAPP', 'LOCATION', 'PPTX', 'EXCEL', 'VIDEO', 'INSTAGRAM', 'TELEGRAM', 'GOOGLEFORM', 'WIFI', 'OFFICE365', 'CALENDER', 'LINKEDIN', 'TWITTER', 'SPOTIFY', 'SOCIALMEDIA', 'TWITTER', 'PAYMENT', 'UPI'],
             required: true,
         },
 

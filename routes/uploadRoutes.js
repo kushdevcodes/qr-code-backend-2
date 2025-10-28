@@ -2,7 +2,7 @@ import express from "express";
 import multer from "multer";
 import multerS3 from "multer-s3";
 import { s3 } from "../utils/s3.js";
-import { uploadImage, uploadPdf, uploadAudio, uploadImageLogo, uploadImageBlog } from "../controllers/uploadController.js";
+import { uploadImage, uploadPdf, uploadAudio, uploadImageLogo, uploadImageBlog, uploadPptx, uploadExcel } from "../controllers/uploadController.js";
 import authMiddleware from "../middleware/authMiddleware.js";
 
 const router = express.Router();
@@ -18,6 +18,8 @@ const upload = multer({
             else if (req.originalUrl.includes("/image")) folder = "qr-image";
             else if (req.originalUrl.includes("/pdf")) folder = "qr-pdfs";
             else if (req.originalUrl.includes("/audio")) folder = "qr-audios";
+            else if (req.originalUrl.includes("/pptx")) folder = "qr-pptx";
+            else if (req.originalUrl.includes("/excel")) folder = "qr-excel";
 
             const ext = file.originalname.split(".").pop();
             const filename = `${Date.now().toString()}.${ext}`;
@@ -34,5 +36,7 @@ router.post("/blog/image", upload.single("file"), uploadImageBlog);
 router.post("/image", authMiddleware, upload.single("file"), uploadImage);
 router.post("/pdf", authMiddleware, upload.single("file"), uploadPdf);
 router.post("/audio", authMiddleware, upload.single("file"), uploadAudio);
+router.post("/pptx", authMiddleware, upload.single("file"), uploadPptx);
+router.post("/excel", authMiddleware, upload.single("file"), uploadExcel);
 
 export default router;

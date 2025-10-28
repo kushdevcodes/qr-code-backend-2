@@ -58,3 +58,26 @@ export const uploadAudio = async (req, res) => {
     res.status(500).json({ message: "Audio upload failed" });
   }
 };
+
+export const uploadPptx = async (req, res) => {
+  try {
+    if (!req.file) {
+      return res.status(400).json({ message: "No file uploaded" });
+    }
+
+    res.status(200).json({ url: req.file.location }); // S3 file URL
+  } catch (err) {
+    res.status(500).json({ message: "PPTX upload failed" });
+  }
+};
+
+export const uploadExcel = async (req, res) => {
+  try {
+    if (!req.file) {
+      return res.status(400).json({ message: "No file uploaded" });
+    }
+    res.status(200).json({ url: req.file.location }); // S3 file URL
+  } catch (err) {
+    res.status(500).json({ message: "Excel upload failed" });
+  }
+};

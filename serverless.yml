@@ -1,0 +1,29 @@
+service: qr-code-backend-2
+
+provider:
+  name: aws
+  runtime: nodejs18.x
+  region: ap-south-1   # you can change if you prefer another region
+  stage: dev
+  deploymentBucket:
+    name: qrsonly-backend-serverless-deployments
+  environment:
+    MONGO_URI: ${env:MONGO_URI}
+    JWT_SECRET: ${env:JWT_SECRET}
+    EMAIL_USER: ${env:EMAIL_USER}
+    EMAIL_PASS: ${env:EMAIL_PASS}
+    CLOUDINARY_CLOUD_NAME: ${env:CLOUDINARY_CLOUD_NAME}
+    CLOUDINARY_API_KEY: ${env:CLOUDINARY_API_KEY}
+    CLOUDINARY_API_SECRET: ${env:CLOUDINARY_API_SECRET}
+    FRONTEND_URL: ${env:FRONTEND_URL}
+
+functions:
+  api:
+    handler: index.handler
+    events:
+      - httpApi: '*'
+
+package:
+  excludeDevDependencies: true
+  patterns:
+    - '!node_modules/aws-sdk/**'
