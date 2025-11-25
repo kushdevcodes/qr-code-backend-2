@@ -23,7 +23,22 @@ export const createBlog = async (req, res) => {
 // Get All Blogs
 export const getBlogs = async (req, res) => {
   try {
-    const blogs = await Blog.find().sort({ createdAt: -1 });
+    const { limit, sort } = req.query;
+
+    let query = Blog.find();
+
+    if (sort) {
+      const [field, order] = sort.split(":");
+      query = query.sort({ [field]: order === "desc" ? -1 : 1 });
+    } else {
+      query = query.sort({ createdAt: -1 });
+    }
+
+    if (limit) {
+      query = query.limit(Number(limit));
+    }
+
+    const blogs = await query;
     res.json(blogs);
   } catch (error) {
     res.status(500).json({ error: "Failed to fetch blogs" });

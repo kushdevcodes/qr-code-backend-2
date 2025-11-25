@@ -8,6 +8,8 @@ import authRoutes from './routes/authRoutes.js';
 import blogRoutes from './routes/blogRoutes.js';
 import qrCodeRoutes from './routes/qrCodeRoutes.js';
 import uploadRoutes from './routes/uploadRoutes.js';
+import userRoutes from './routes/userRoutes.js';
+import supportRoutes from './routes/supportRoutes.js';
 import cors from 'cors';
 
 
@@ -27,6 +29,8 @@ app.use('/api/auth', authRoutes);
 app.use('/api/blog', blogRoutes);
 app.use('/api/qrcodes', qrCodeRoutes);
 app.use('/api/upload', uploadRoutes);
+app.use('/api/user', userRoutes);
+app.use('/api/support', supportRoutes);
 
 // app.listen(port, '0.0.0.0', () => {
 //   console.log(`App listening at http://localhost:${port}`);
