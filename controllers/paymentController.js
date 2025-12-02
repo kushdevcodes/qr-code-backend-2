@@ -1,0 +1,170 @@
+import { razorpay } from "../config/razorpay.js";
+import crypto from "crypto";
+import Subscription from "../models/Subscription.js";
+import { PLANS } from "../config/plans.js";
+
+export const checkout = async (req, res) => {
+    const { plan, billingCycle } = req.body;
+    const userId = req.user.userId
+
+    if (!PLANS[plan]) {
+        return res.status(400).json({ message: "Invalid plan" });
+    }
+
+    if (plan === "free") {
+        await Subscription.create({
+            userId,
+            plan,
+            billingCycle,
+            amount: 0,
+            status: "paid",
+            startDate: new Date(),
+            endDate: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000)
+        });
+
+        return res.json({ freePlanActivated: true });
+    }
+
+    const razorpayPlanId = PLANS[plan].razorpayPlanId[billingCycle];
+
+    const subscription = await razorpay.subscriptions.create({
+        plan_id: razorpayPlanId,
+        customer_notify: 1,
+        quantity: 1,
+        total_count: billingCycle === "monthly" ? 12 : 1,  // 12 monthly cycles or 1 yearly
+    });
+
+    await Subscription.create({
+        userId,
+        billingCycle,
+        plan,
+        amount: PLANS[plan][billingCycle],
+        razorpay_subscription_id: subscription.id,
+        status: "created",
+    });
+
+    res.json({ subscription });
+};
+
+export const paymentVerification = async (req, res) => {
+    const {
+        razorpay_payment_id,
+        razorpay_subscription_id,
+        razorpay_signature
+    } = req.body;
+
+    const sign = razorpay_payment_id + "|" + razorpay_subscription_id;
+
+    const expectedSign = crypto
+        .createHmac("sha256", process.env.RAZORPAY_KEY_SECRET)
+        .update(sign)
+        .digest("hex");
+
+    if (expectedSign !== razorpay_signature) {
+        return res.redirect(`${process.env.FRONTEND_URL}/payment/failure`);
+    }
+
+    const sub = await Subscription.findOne({ razorpay_subscription_id });
+
+    const duration = PLANS[sub.plan].durationDays[sub.billingCycle];
+
+    await Subscription.findOneAndUpdate(
+        { razorpay_subscription_id },
+        {
+            status: "active",
+            razorpay_payment_id,
+            razorpay_signature,
+            startDate: new Date(),
+            endDate: new Date(Date.now() + duration * 24 * 60 * 60 * 1000)
+        }
+    );
+
+    return res.redirect(
+        `${process.env.FRONTEND_URL}/payment/success?reference=${razorpay_payment_id}`
+    );
+};
+
+export const getRazorpayKey = async (req, res) => {
+    res.status(200).json({
+        key: process.env.RAZORPAY_KEY_ID
+    })
+}
+
+export const razorpayWebhook = async (req, res) => {
+  try {
+    const webhookSecret = process.env.RAZORPAY_WEBHOOK_SECRET;
+    const signature = req.headers["x-razorpay-signature"];
+
+    // BODY MUST BE STRINGIFIED RAW BODY
+    const body = req.body.toString();
+
+    const expectedSignature = crypto
+      .createHmac("sha256", webhookSecret)
+      .update(body)
+      .digest("hex");
+
+    if (signature !== expectedSignature) {
+      console.log("❌ Invalid Webhook Signature");
+      return res.status(400).json({ message: "Invalid signature" });
+    }
+
+    const event = JSON.parse(body);
+
+    console.log("📩 WEBHOOK RECEIVED:", event.event);
+
+    const subscriptionId = event.payload.subscription?.entity?.id;
+
+    switch (event.event) {
+      case "subscription.activated":
+        await Subscription.findOneAndUpdate(
+          { razorpay_subscription_id: subscriptionId },
+          { status: "active" }
+        );
+        break;
+
+      case "subscription.charged":
+        await Subscription.findOneAndUpdate(
+          { razorpay_subscription_id: subscriptionId },
+          {
+            status: "active",
+            razorpay_payment_id: event.payload.payment.entity.id,
+            endDate: new Date(
+              event.payload.subscription.entity.current_end * 1000
+            ), // UNIX → JS date
+          }
+        );
+        break;
+
+      case "payment.failed":
+        await Subscription.findOneAndUpdate(
+          { razorpay_subscription_id: subscriptionId },
+          { status: "payment_failed" }
+        );
+        break;
+
+      case "subscription.paused":
+        await Subscription.findOneAndUpdate(
+          { razorpay_subscription_id: subscriptionId },
+          { status: "paused" }
+        );
+        break;
+
+      case "subscription.cancelled":
+        await Subscription.findOneAndUpdate(
+          { razorpay_subscription_id: subscriptionId },
+          { status: "cancelled" }
+        );
+        break;
+
+      default:
+        console.log("Unhandled event:", event.event);
+        break;
+    }
+
+    return res.status(200).json({ status: "received" });
+
+  } catch (error) {
+    console.log("Webhook Error:", error);
+    return res.status(500).json({ message: "Webhook server error" });
+  }
+};

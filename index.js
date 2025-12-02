@@ -10,12 +10,15 @@ import qrCodeRoutes from './routes/qrCodeRoutes.js';
 import uploadRoutes from './routes/uploadRoutes.js';
 import userRoutes from './routes/userRoutes.js';
 import supportRoutes from './routes/supportRoutes.js';
+import contactRoutes from './routes/contactRoutes.js';
+import paymentRoutes from './routes/paymentRoutes.js';
 import cors from 'cors';
 
 
 const app = express();
 const port = 3010;
 
+app.use(express.urlencoded({ extended: true }));
 app.use(express.json());
 app.use(cors());
 
@@ -31,6 +34,8 @@ app.use('/api/qrcodes', qrCodeRoutes);
 app.use('/api/upload', uploadRoutes);
 app.use('/api/user', userRoutes);
 app.use('/api/support', supportRoutes);
+app.use('/api/contact', contactRoutes);
+app.use('/api/payment', paymentRoutes);
 
 // app.listen(port, '0.0.0.0', () => {
 //   console.log(`App listening at http://localhost:${port}`);
