@@ -23,11 +23,23 @@ const subscriptionSchema = new mongoose.Schema({
 
     status: {
         type: String,
-        enum: ["created", "active", "completed", "cancelled", "failed"],
+        enum: [
+            "pending_payment",
+            "active",
+            "renewed",
+            "payment_failed",
+            "past_due",
+            "paused",
+            "cancelled",
+            "expired",
+        ],
+        default: "pending_payment",
         default: "created"
     },
     startDate: Date,
-    endDate: Date
+    endDate: Date,
+    lastPaymentDate: Date,
+    nextBillingDate: Date,
 }, { timestamps: true })
 
 const Subscription = mongoose.model('Subscription', subscriptionSchema);
