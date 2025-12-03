@@ -31,7 +31,7 @@ export const checkout = async (req, res) => {
     plan_id: razorpayPlanId,
     customer_notify: 1,
     quantity: 1,
-    total_count: billingCycle === "monthly" ? 12 : 1,  // 12 monthly cycles or 1 yearly
+    total_count: billingCycle === "monthly" ? 12 : 0,  // 12 monthly cycles or 1 yearly
   });
 
   await Subscription.create({
@@ -40,7 +40,7 @@ export const checkout = async (req, res) => {
     plan,
     amount: PLANS[plan][billingCycle],
     razorpay_subscription_id: subscription.id,
-    status: "created",
+    status: "pending_payment",
   });
 
   res.json({ subscription });
@@ -131,14 +131,26 @@ export const razorpayWebhook = async (req, res) => {
 
       // AUTO DEBIT RENEWAL
       case "subscription.charged":
+        const sub = event.payload.subscription.entity;
+
+        const isRenewal = sub.current_start > sub.start_at;
         await Subscription.findOneAndUpdate(
           { razorpay_subscription_id: subscriptionId },
-          {
-            status: "renewed",
-            lastPaymentDate: new Date(),
-            endDate: new Date(event.payload.subscription.entity.current_end * 1000),
-            nextBillingDate: new Date(event.payload.subscription.entity.current_end * 1000),
-          }
+          isRenewal
+            ? {
+              // Renewal payment
+              status: "renewed",
+              lastPaymentDate: new Date(),
+              endDate: new Date(sub.current_end * 1000),
+              nextBillingDate: new Date(sub.current_end * 1000),
+            }
+            : {
+              // First payment → keep as ACTIVE
+              status: "active",
+              lastPaymentDate: new Date(),
+              endDate: new Date(sub.current_end * 1000),
+              nextBillingDate: new Date(sub.current_end * 1000),
+            }
         );
         break;
 
