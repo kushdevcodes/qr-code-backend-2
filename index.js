@@ -13,10 +13,16 @@ import supportRoutes from './routes/supportRoutes.js';
 import contactRoutes from './routes/contactRoutes.js';
 import paymentRoutes from './routes/paymentRoutes.js';
 import cors from 'cors';
+import { razorpayWebhook } from './controllers/paymentController.js';
 
 
 const app = express();
 const port = 3010;
+
+app.use('/api/payment/webhook',
+  express.raw({ type: '*/*' }),
+  razorpayWebhook
+);
 
 app.use(express.urlencoded({ extended: true }));
 app.use(express.json());

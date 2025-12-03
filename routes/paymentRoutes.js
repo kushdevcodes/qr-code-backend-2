@@ -8,6 +8,6 @@ const router = express.Router();
 router.post("/checkout", authMiddleware, checkout);
 router.post("/paymentVerification", paymentVerification);
 router.get("/getRazorpayKey", authMiddleware, getRazorpayKey);
-router.post("/webhook", express.raw({ type: "*/*" }), razorpayWebhook);
+// router.post("/webhook", express.raw({ type: "*/*" }), razorpayWebhook);
 
 export default router;
