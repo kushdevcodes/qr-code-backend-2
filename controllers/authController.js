@@ -3,6 +3,9 @@ import OTP from "../models/Otp.js";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import sendEmail from "../utils/sendEmail.js";
+import { otpTemplate } from "../utils/optTemplate.js";
+import { OAuth2Client } from "google-auth-library";
+const client = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
 
 const generateOtp = () => {
   return Math.floor(10000 + Math.random() * 90000).toString();
@@ -24,7 +27,7 @@ export const sendOtp = async (userId, email) => {
   await sendEmail(
     email,
     'Your OTP Code',
-    `Your verification OTP is: ${otp}`
+    otpTemplate(otp)
   );
 
   return otp;
@@ -33,7 +36,7 @@ export const sendOtp = async (userId, email) => {
 export const verifyEmailVerificationOtp = async (req, res) => {
   const { userId, otp } = req.body;
 
-  if(!userId || !otp) {
+  if (!userId || !otp) {
     return res.status(400).json({ message: 'User ID and OTP are required.' });
   }
 
@@ -84,8 +87,8 @@ export const requestForgotPassword = async (req, res) => {
       `Your OTP for resetting your password is: ${otp}`
     );
 
-    res.status(200).json({ 
-      message: 'OTP sent for password reset', 
+    res.status(200).json({
+      message: 'OTP sent for password reset',
       user: {
         _id: user._id,
         email: email
@@ -202,6 +205,12 @@ export const login = async (req, res) => {
       return res.status(400).json({ message: "Invalid Credentials" });
     }
 
+    if (user.authProvider === "google") {
+      return res.status(400).json({
+        message: "This email is registered using Google. Please login using Google."
+      });
+    }
+
     if (!user.isVerified) {
       return res.status(403).json({ message: "Email not verified. Please verify your email before logging in." });
     }
@@ -237,7 +246,7 @@ export const resendEmailVerificationOtp = async (req, res) => {
 
   try {
     const user = await User.findById(userId);
-    
+
     if (!user) {
       return res.status(404).json({ message: 'User not found' });
     }
@@ -257,5 +266,67 @@ export const resendEmailVerificationOtp = async (req, res) => {
   } catch (error) {
     console.error(error);
     res.status(500).json({ message: 'Server error' });
+  }
+};
+
+export const googleLogin = async (req, res) => {
+  try {
+    const { idToken } = req.body;
+
+    if (!idToken)
+      return res.status(400).json({ message: "Google token missing" });
+
+    // Verify Google token
+    const ticket = await client.verifyIdToken({
+      idToken,
+      audience: process.env.GOOGLE_CLIENT_ID
+    });
+
+    const payload = ticket.getPayload();
+    const { email, sub: googleId } = payload;
+
+    // Check if user exists with this email
+    let user = await User.findOne({ email });
+
+    if (!user) {
+      // REGISTER NEW GOOGLE USER
+      user = new User({
+        email,
+        googleId,
+        authProvider: "google",
+        isVerified: true, // Google emails are trusted
+        password: null,
+      });
+
+      await user.save();
+    } else {
+      // If user exists with local auth → DO NOT ALLOW google login
+      if (user.authProvider === "local" && !user.googleId) {
+        return res.status(400).json({
+          message:
+            "This email is registered using password. Please login using email/password."
+        });
+      }
+    }
+
+    // Generate JWT
+    const token = jwt.sign(
+      { userId: user._id, role: user.role },
+      process.env.JWT_SECRET,
+      { expiresIn: "7d" }
+    );
+
+    return res.status(200).json({
+      message: "Login successful",
+      token,
+      user: {
+        email: user.email,
+        role: user.role
+      }
+    });
+
+  } catch (err) {
+    console.error(err);
+    return res.status(500).json({ message: "Google login failed" });
   }
 };
