@@ -11,7 +11,7 @@ const generateOtp = () => {
   return Math.floor(10000 + Math.random() * 90000).toString();
 };
 
-export const sendOtp = async (userId, email) => {
+export const sendOtpEmailVerification = async (userId, email) => {
   const otp = generateOtp();
   const otpExpiresAt = Date.now() + 10 * 60 * 1000;
 
@@ -32,6 +32,29 @@ export const sendOtp = async (userId, email) => {
 
   return otp;
 };
+
+export const sendOtpForgotPassword = async (userId, email) => {
+  console.log("in forgot password")
+  const otp = generateOtp();
+  const otpExpiresAt = Date.now() + 10 * 60 * 1000;
+
+  const otpEntry = new OTP({
+    user: userId,
+    otp,
+    expiresAt: otpExpiresAt,
+    type: 'forgot_password',
+  });
+
+  await otpEntry.save();
+
+  await sendEmail(
+    email,
+    'Your OTP Code',
+    otpTemplate(otp)
+  );
+
+  return otp;
+}
 
 export const verifyEmailVerificationOtp = async (req, res) => {
   const { userId, otp } = req.body;
@@ -71,21 +94,23 @@ export const requestForgotPassword = async (req, res) => {
       return res.status(400).json({ message: 'User not found' });
     }
 
-    const otp = generateOtp();
-    const otpExpiresAt = Date.now() + 10 * 60 * 1000;
+    const otp = await sendOtpForgotPassword(newUser._id, email);
 
-    await OTP.create({
-      user: user._id,
-      otp,
-      type: 'forgot_password',
-      expiresAt: otpExpiresAt,
-    });
+    // const otp = generateOtp();
+    // const otpExpiresAt = Date.now() + 10 * 60 * 1000;
 
-    await sendEmail(
-      email,
-      'Reset Password OTP',
-      `Your OTP for resetting your password is: ${otp}`
-    );
+    // await OTP.create({
+    //   user: user._id,
+    //   otp,
+    //   type: 'forgot_password',
+    //   expiresAt: otpExpiresAt,
+    // });
+
+    // await sendEmail(
+    //   email,
+    //   'Reset Password OTP',
+    //   `Your OTP for resetting your password is: ${otp}`
+    // );
 
     res.status(200).json({
       message: 'OTP sent for password reset',
@@ -179,7 +204,7 @@ export const register = async (req, res) => {
 
     await newUser.save();
 
-    const otp = await sendOtp(newUser._id, email);
+    const otp = await sendOtpEmailVerification(newUser._id, email);
 
     res.status(201).json({
       message: 'User registered successfully',
@@ -259,7 +284,7 @@ export const resendEmailVerificationOtp = async (req, res) => {
     await OTP.deleteMany({ user: userId, type: 'email_verification' });
 
     // Reuse your existing sendOtp function
-    await sendOtp(userId, user.email);
+    await sendOtpEmailVerification(userId, user.email);
 
     res.status(200).json({ message: 'OTP resent successfully' });
 

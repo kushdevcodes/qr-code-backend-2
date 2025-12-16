@@ -20,13 +20,9 @@ const connectDB = async () => {
   const uri = process.env.MONGO_URI;
   if (!uri) throw new Error('MONGODB_URI missing');
 
-  await mongoose.connect(uri, {
-    useNewUrlParser: true,
-    useUnifiedTopology: true,
-    serverSelectionTimeoutMS: 5000,
-  });
+  await mongoose.connect(uri);
   isConnected = true;
-  console.log('MongoDB connected');
+  // console.log('MongoDB connected');
 };
 
 export default connectDB;

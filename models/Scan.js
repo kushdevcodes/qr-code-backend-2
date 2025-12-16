@@ -7,6 +7,11 @@ const scanSchema = new mongoose.Schema(
             ref: "QRCode",
             required: true,
         },
+        userId: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: "User",
+            index: true,
+        },
         ip: {
             String,
         },

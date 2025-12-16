@@ -6,6 +6,9 @@ import geoip from "geoip-lite";
 import { UAParser } from "ua-parser-js";
 import { nanoid } from "nanoid";
 
+import { PLANS } from "../config/plans.js";
+import { getActiveSubscription } from "../utils/getActiveSubscription.js";
+
 const generateUniqueShortCode = async () => {
   let shortCode;
   let isUnique = false;
@@ -17,6 +20,13 @@ const generateUniqueShortCode = async () => {
   }
 
   return shortCode;
+};
+
+const getMonthRange = () => {
+  const now = new Date();
+  const start = new Date(now.getFullYear(), now.getMonth(), 1);
+  const end = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+  return { start, end };
 };
 
 const cleanBackgroundStage = {
@@ -105,6 +115,26 @@ export const createQRCode = async (req, res) => {
   }
 
   try {
+    const subscription = await getActiveSubscription(userId);
+    const plan = subscription?.plan || "free";
+    const planLimits = PLANS[plan];
+
+    const qrCount = await QRCode.countDocuments({ userId });
+
+    if (qrCount >= planLimits.maxQRCodes) {
+      return res.status(403).json({
+        success: false,
+        message: `QR code limit reached for ${plan} plan`,
+        code: "PLAN_LIMIT_REACHED",
+        limit: planLimits.maxQRCodes,
+      });
+    }
+
+    //Remove later on
+    console.log("Plan", plan);
+    console.log("Limits for this plan", planLimits);
+    console.log("Current QR Code count", qrCount);
+
     const shortCode = await generateUniqueShortCode();
 
     const qrCode = await QRCode.create({
@@ -165,6 +195,7 @@ export const updateQRCode = async (req, res) => {
 
 export const redirectQRCode = async (req, res) => {
   try {
+
     const qrCode = await QRCode.findOne({ shortCode: req.params.shortCode });
 
     if (!qrCode) return res.status(404).json({ message: "QR Code not found" });
@@ -177,6 +208,26 @@ export const redirectQRCode = async (req, res) => {
       return res.status(403).json({ message: "QR Code is currently paused" });
     }
 
+    const subscription = await getActiveSubscription(qrCode.userId);
+    const plan = subscription?.plan || "free";
+    const planLimits = PLANS[plan];
+
+    if (planLimits.maxScans !== Infinity) {
+      const { start, end } = getMonthRange();
+      const monthlyScans = await Scan.countDocuments({
+        userId: qrCode.userId,
+        scannedAt: { $gte: start, $lt: end },
+      });
+
+      if (monthlyScans >= planLimits.maxScans) {
+        return res.status(403).json({
+          message: "Scan limit exceeded. Please upgrade your plan.",
+          plan,
+          limit: planLimits.maxScans,
+        });
+      }
+    }
+
     const ip = req.headers["x-forwarded-for"] || req.connection.remoteAddress;
     const userAgent = req.headers["user-agent"];
     const referrer = req.headers["referer"] || null;
@@ -187,6 +238,7 @@ export const redirectQRCode = async (req, res) => {
 
     await Scan.create({
       qrCodeId: qrCode._id,
+      userId: qrCode.userId,
       ip,
       userAgent,
       deviceType: result.device.type || "desktop",
