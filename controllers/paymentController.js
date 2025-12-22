@@ -207,3 +207,50 @@ export const razorpayWebhook = async (req, res) => {
     return res.status(500).json({ message: "Webhook server error" });
   }
 };
+
+export const cancelSubscription = async (req, res) => {
+  try {
+    const userId = req.user.userId;
+
+    // Find active or past_due subscription
+    const subscription = await Subscription.findOne({
+      userId,
+      status: { $in: ["active", "past_due"] }
+    });
+
+    if (!subscription) {
+      return res.status(404).json({
+        message: "No active subscription found"
+      });
+    }
+
+    // Already cancelled?
+    if (subscription.status === "cancelled") {
+      return res.status(400).json({
+        message: "Subscription already cancelled"
+      });
+    }
+
+    // Cancel at period end (RECOMMENDED)
+    await razorpay.subscriptions.cancel(
+      subscription.razorpay_subscription_id,
+      { cancel_at_cycle_end: 1 }
+    );
+
+    // Update DB (do NOT revoke access yet)
+    subscription.status = "cancelled";
+    subscription.cancelledAt = new Date();
+    await subscription.save();
+
+    return res.status(200).json({
+      message: "Subscription will be cancelled at the end of the billing cycle",
+      endsAt: subscription.endDate
+    });
+
+  } catch (error) {
+    console.error("Cancel Subscription Error:", error);
+    return res.status(500).json({
+      message: "Failed to cancel subscription"
+    });
+  }
+};

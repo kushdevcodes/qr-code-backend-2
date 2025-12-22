@@ -34,7 +34,7 @@ export const sendOtpEmailVerification = async (userId, email) => {
 };
 
 export const sendOtpForgotPassword = async (userId, email) => {
-  console.log("in forgot password")
+  // console.log("in forgot password")
   const otp = generateOtp();
   const otpExpiresAt = Date.now() + 10 * 60 * 1000;
 
@@ -94,7 +94,7 @@ export const requestForgotPassword = async (req, res) => {
       return res.status(400).json({ message: 'User not found' });
     }
 
-    const otp = await sendOtpForgotPassword(newUser._id, email);
+    const otp = await sendOtpForgotPassword(user._id, email);
 
     // const otp = generateOtp();
     // const otpExpiresAt = Date.now() + 10 * 60 * 1000;

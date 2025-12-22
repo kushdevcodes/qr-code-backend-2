@@ -33,13 +33,13 @@ const subscriptionSchema = new mongoose.Schema({
             "cancelled",
             "expired",
         ],
-        default: "pending_payment",
-        default: "created"
+        default: "pending_payment"
     },
     startDate: Date,
     endDate: Date,
     lastPaymentDate: Date,
     nextBillingDate: Date,
+    cancelledAt: Date,
 }, { timestamps: true })
 
 const Subscription = mongoose.model('Subscription', subscriptionSchema);
