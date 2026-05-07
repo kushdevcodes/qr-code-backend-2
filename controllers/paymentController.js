@@ -4,46 +4,58 @@ import Subscription from "../models/Subscription.js";
 import { PLANS } from "../config/plans.js";
 
 export const checkout = async (req, res) => {
-  const { plan, billingCycle } = req.body;
-  const userId = req.user.userId
+  try {
+    const { plan, billingCycle } = req.body;
+    const userId = req.user.userId;
 
-  if (!PLANS[plan]) {
-    return res.status(400).json({ message: "Invalid plan" });
-  }
+    if (!PLANS[plan]) {
+      return res.status(400).json({ message: "Invalid plan" });
+    }
 
-  if (plan === "free") {
-    await Subscription.create({
-      userId,
-      plan,
-      billingCycle,
-      amount: 0,
-      status: "paid",
-      startDate: new Date(),
-      endDate: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000)
+    if (plan === "free") {
+      await Subscription.create({
+        userId,
+        plan,
+        billingCycle,
+        amount: 0,
+        status: "paid",
+        startDate: new Date(),
+        endDate: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000)
+      });
+
+      return res.json({ freePlanActivated: true });
+    }
+
+    const razorpayPlanId = PLANS[plan].razorpayPlanId[billingCycle];
+
+    if (!razorpayPlanId) {
+      return res.status(400).json({
+        message: "Plan ID missing for billing cycle"
+      });
+    }
+
+    const subscription = await razorpay.subscriptions.create({
+      plan_id: razorpayPlanId,
+      customer_notify: 1,
+      quantity: 1,
+      total_count: billingCycle === "monthly" ? 100 : 10,
     });
 
-    return res.json({ freePlanActivated: true });
+    await Subscription.create({
+      userId,
+      billingCycle,
+      plan,
+      amount: PLANS[plan][billingCycle],
+      razorpay_subscription_id: subscription.id,
+      status: "pending_payment",
+    });
+
+    res.json({ subscription });
+
+  } catch (error) {
+    console.error("Checkout Error:", error);
+    res.status(500).json({ message: "Checkout failed", error });
   }
-
-  const razorpayPlanId = PLANS[plan].razorpayPlanId[billingCycle];
-
-  const subscription = await razorpay.subscriptions.create({
-    plan_id: razorpayPlanId,
-    customer_notify: 1,
-    quantity: 1,
-    total_count: billingCycle === "monthly" ? 12 : 0,  // 12 monthly cycles or 1 yearly
-  });
-
-  await Subscription.create({
-    userId,
-    billingCycle,
-    plan,
-    amount: PLANS[plan][billingCycle],
-    razorpay_subscription_id: subscription.id,
-    status: "pending_payment",
-  });
-
-  res.json({ subscription });
 };
 
 export const paymentVerification = async (req, res) => {
@@ -238,7 +250,7 @@ export const cancelSubscription = async (req, res) => {
     );
 
     // Update DB (do NOT revoke access yet)
-    subscription.status = "cancelled";
+    subscription.status = "cancelled_pending";
     subscription.cancelledAt = new Date();
     await subscription.save();
 

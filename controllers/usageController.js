@@ -18,7 +18,8 @@ export const getUsage = async (req, res) => {
     const subscription =
       (await Subscription.findOne({
         userId,
-        status: "active",
+        status: { $in: ["active", "cancelled_pending"] },
+        endDate: { $gt: new Date() },
       })) || { plan: "free", billingCycle: "monthly" };
 
     const planConfig = PLANS[subscription.plan];

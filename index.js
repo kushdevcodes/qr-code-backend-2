@@ -14,6 +14,7 @@ import contactRoutes from './routes/contactRoutes.js';
 import paymentRoutes from './routes/paymentRoutes.js';
 import subscriptonRoutes from './routes/subscriptionRoutes.js';
 import usageRoutes from './routes/usageRoutes.js';
+import scanRoutes from './routes/scanRoutes.js';
 import cors from 'cors';
 import { razorpayWebhook } from './controllers/paymentController.js';
 
@@ -46,6 +47,7 @@ app.use('/api/contact', contactRoutes);
 app.use('/api/payment', paymentRoutes);
 app.use('/api/subscription', subscriptonRoutes);
 app.use('/api/usage', usageRoutes);
+app.use('/api/scan', scanRoutes);
 
 // app.listen(port, '0.0.0.0', () => {
 //   console.log(`App listening at http://localhost:${port}`);

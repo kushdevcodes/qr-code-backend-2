@@ -31,6 +31,7 @@ const subscriptionSchema = new mongoose.Schema({
             "past_due",
             "paused",
             "cancelled",
+            "cancelled_pending",
             "expired",
         ],
         default: "pending_payment"

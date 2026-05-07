@@ -12,6 +12,10 @@ const scanSchema = new mongoose.Schema(
             ref: "User",
             index: true,
         },
+        isDummy: {
+            type: Boolean,
+            default: false
+        },
         ip: {
             String,
         },

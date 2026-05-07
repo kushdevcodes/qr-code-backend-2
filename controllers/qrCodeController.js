@@ -1,5 +1,6 @@
 import mongoose from "mongoose"
 import QRCode from "../models/QRCode.js"
+import User from "../models/User.js";
 import Scan from "../models/Scan.js"
 
 import geoip from "geoip-lite";
@@ -191,6 +192,17 @@ export const updateQRCode = async (req, res) => {
     console.error(err);
     res.status(500).json({ message: 'Server error' });
   }
+};
+
+export const listQRCodes = async (req, res) => {
+  try {
+      const qrCodes = await QRCode.find({ isDummy: { $ne: true } });
+      res.json({
+        count: qrCodes.length,
+      });
+    } catch (err) {
+      res.status(500).json({ message: "Server error", error: err.message });
+    }
 };
 
 export const redirectQRCode = async (req, res) => {

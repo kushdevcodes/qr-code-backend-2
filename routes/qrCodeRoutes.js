@@ -10,13 +10,15 @@ import {
   getQRCodeRealTimeAnalytics,
   getUserScanAnalytics,
   redirectQRCode,
-  getQRCodePublic
+  getQRCodePublic,
+  listQRCodes
 } from '../controllers/qrCodeController.js';
 import authMiddleware from '../middleware/authMiddleware.js';
 
 const router = express.Router();
 
 // Routes
+router.get('/all', listQRCodes);
 router.post('/create', authMiddleware, createQRCode);
 router.put('/:id', authMiddleware, updateQRCode);
 router.get('/user', authMiddleware, getUserQRCodes);

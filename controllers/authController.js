@@ -190,9 +190,33 @@ export const register = async (req, res) => {
 
     const existingUser = await User.findOne({ email });
 
+    // if (existingUser) {
+    //   return res.status(400).json({ message: 'User already exists' });
+    // }
+
     if (existingUser) {
+      // If user exists but NOT verified → resend OTP
+      if (!existingUser.isVerified) {
+        await OTP.deleteMany({
+          user: existingUser._id,
+          type: 'email_verification',
+        });
+
+        await sendOtpEmailVerification(existingUser._id, existingUser.email);
+
+        return res.status(200).json({
+          message: 'Email already registered but not verified. OTP resent.',
+          user: {
+            _id: existingUser._id,
+            email: existingUser.email,
+          },
+          needsVerification: true,
+        });
+      }
+
       return res.status(400).json({ message: 'User already exists' });
     }
+
 
     const hashedPassword = await bcrypt.hash(password, 10);
 

@@ -32,6 +32,10 @@ const qrCodeSchema = new mongoose.Schema(
         name: {
             type: String,
         },
+        isDummy: {
+            type: Boolean,
+            default: false
+        },
 
         type: {
             type: String,

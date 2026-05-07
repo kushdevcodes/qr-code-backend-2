@@ -12,6 +12,18 @@ export const listUsers = async (req, res) => {
   }
 };
 
+export const listUsersWithoutDummies = async (req, res) => {
+  try {
+    const users = await User.find({ isDummy: { $ne: true } }).select("-password");
+    res.json({
+      count: users.length,
+      // users,
+    });
+  } catch (err) {
+    res.status(500).json({ message: "Server error", error: err.message });
+  }
+};
+
 export const getUserDetails = async (req, res) => {
   try {
     const userId = req.user.userId; // from JWT
